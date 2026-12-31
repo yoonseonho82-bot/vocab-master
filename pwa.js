@@ -5,7 +5,7 @@ const bar=(text,label,act,close)=>{
   const p=document.createElement('p');p.textContent=text;d.append(p);
   if(label){const b=document.createElement('button');b.className='main';b.textContent=label;b.onclick=()=>act(d);d.append(b)}
   if(close){const c=document.createElement('button');c.textContent='닫기';c.onclick=()=>{d.remove();close()};d.append(c)}
-  document.querySelector('header').after(d);
+  document.querySelector('#bar').append(d);
 };
 const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch{return null}};
 const hide=()=>ls('vm.noinstall','1');
