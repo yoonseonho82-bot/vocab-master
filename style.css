@@ -54,6 +54,9 @@ main{--g:1px;--k:1}.learn:not(.view){gap:calc(5px + 11*var(--g));padding-top:cal
 .learn:not(.view) .box{padding:calc(6px + 8*var(--g)) 16px}.learn:not(.view) .box h3{font-size:max(14px,calc(16px*var(--k)));margin-bottom:calc(4*var(--g))}.learn:not(.view) .box p{font-size:max(14px,calc(16px*var(--k)));line-height:calc(1.36em + 2*var(--g))}
 .foot.four{padding-block:8px calc(12px + env(safe-area-inset-bottom))}
 
+/* 예문 듣기: 보이는 것은 작고 누르는 자리는 44px. 줄 높이는 그대로 */
+.sent .say{display:inline-grid;vertical-align:middle;margin:-14px -9px -12px -5px}.sent .say .i{width:23px;height:23px}
+
 /* 뜻 가리기 스위치, 이전과 다음, 밀어 넘기기 */
 .sw{flex:none;align-self:flex-end;display:flex;align-items:center;gap:9px;min-height:44px;margin:calc(-8px + 8*var(--g)) 16px calc(-9px + 3*var(--g));position:relative;z-index:1;font-size:16px;font-weight:600;color:#3a4565}.sw i{width:52px;height:31px;border-radius:16px;background:#c3cde0;position:relative;transition:background .2s}.sw i:after{content:"";position:absolute;left:3px;top:3px;width:25px;height:25px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(17 26 58/.3);transition:transform .2s}.sw[aria-checked=true] i{background:#f4545b}.sw[aria-checked=true] i:after{transform:translateX(21px)}
 .foot.four{display:grid;grid-template-columns:50px minmax(0,1fr) minmax(0,1fr) 50px;gap:8px;padding-inline:10px;align-items:center}.ar{display:grid;justify-items:center;align-content:center;gap:1px;min-height:58px;min-width:50px;font-size:14px;font-weight:700;color:#3a4565}.ar .i{width:26px;height:26px;color:var(--blue)}.ar[data-turn="-1"] .i{transform:scaleX(-1)}.ar:disabled{color:#a9b3c9;cursor:default}.ar:disabled .i{color:#c3cde0}

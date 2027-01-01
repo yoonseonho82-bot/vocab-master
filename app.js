@@ -3,7 +3,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const LV=['','중학 기본','중학 심화','고등 기본','수능 필수','수능 고난도','토익·공무원','토플·텝스·편입','GRE·최상급','초등 기초'];
 const ORD=[9,1,2,3,4,5,6,7,8]; /* 초등 기초가 맨 앞 */
-const PER=50, GAP=[0,1,2,4,7,15,30,60,120], VER='2.2.1', FAR=1e6;
+const PER=50, GAP=[0,1,2,4,7,15,30,60,120], VER='2.3.0', FAR=1e6;
 const MODES={mix:'섞어서',ko:'뜻 고르기',en:'단어 고르기',cloze:'빈칸 채우기',spell:'철자 쓰기',listen:'듣고 고르기'};
 let W=[], byW=new Map(), S={}, meta={goal:50,log:{}}, ses=null, moved=false, tab={lv:0,note:'bad',stat:'day',q:''}, hide=false;
 
@@ -35,6 +35,7 @@ const pct=(a,b)=>b?Math.floor(a/b*100):0, num=n=>n.toLocaleString(), md=t=>{cons
 const voices=()=>window.speechSynthesis?.getVoices().filter(v=>/^en/i.test(v.lang))||[];
 function say(t){const y=window.speechSynthesis;if(!y)return;const v=voices();y.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=v.find(x=>/en.US/.test(x.lang))||v[0]||null;u.lang=u.voice?.lang||'en-US';u.rate=.9;y.speak(u)}
 voices();
+const hush=()=>window.speechSynthesis?.cancel(); /* 다른 단어로 넘어가면 읽던 것을 멈춘다 */
 const spk=t=>`<button class="say" type="button" data-say="${esc(t)}" aria-label="${esc(t)} 듣기">${ICON.say}</button>`;
 const mark=([e,,a,b])=>esc(e.slice(0,a))+'<b>'+esc(e.slice(a,b))+'</b>'+esc(e.slice(b));
 const gap=([e,,a,b])=>esc(e.slice(0,a))+'<span class="gap" aria-label="빈칸">&nbsp;</span>'+esc(e.slice(b));
@@ -51,7 +52,7 @@ const NAV=[['home','홈','home'],['book','단어장','book'],['note','오답노�
 /* 단어 한 장: 뜻, 예문 풀이, 표현 풀이를 빨간 시트가 덮는다 */
 const wordTop=x=>`<h2 class="big" lang="en" ${fit(x.w)}>${esc(x.w)}</h2><p class="ipa">/${esc(x.i)}/ ${spk(x.w)}</p>`;
 const sheet=x=>`<div class="mean"><p>${esc(x.k)}</p><button class="sheet" data-sheet>${ICON.eye}<span>뜻 보기</span></button></div>`;
-const sent=e=>`<div class="sent"><p lang="en">${mark(e)}</p><p class="ko"><span class="veil">${esc(e[1])}</span></p></div>`;
+const sent=e=>`<div class="sent"><p lang="en">${mark(e)}&#8288;${spk(e[0])}</p><p class="ko"><span class="veil">${esc(e[1])}</span></p></div>`;
 const box=(ic,t,b,c='')=>`<section class="box ${c}"><h3>${ic}${t}</h3>${b}</section>`;
 
 const V={
@@ -181,7 +182,7 @@ function pack(){
 addEventListener('resize',pack);document.fonts?.addEventListener?.('loadingdone',pack);
 const shut=`<button class="ic" data-quit aria-label="그만하기">${ICON.close}</button>`;
 function step(){
-  const s=ses;document.body.className='busy';scrollTo(0,0);if(s.i>=s.q.length)return finish();
+  const s=ses;hush();document.body.className='busy';scrollTo(0,0);if(s.i>=s.q.length)return finish();
   const c=s.q[s.i],x=byW.get(c.w);if(!x){s.q.splice(s.i,1);return step()}
   ({learn,card,quiz})[s.kind](s,c,x);pack();keep();
 }
@@ -282,7 +283,7 @@ function route(){
   if(v==='search')tab.note='find';else if(v==='wrong')tab.note='bad';
   const top=NAV.some(n=>n[0]===k);document.body.className=(top?'tabbed ':'')+'v-'+k;
   $('#nav').innerHTML=NAV.map(([h,l,i])=>`<a href="#${h}" ${h===k?'aria-current="page"':''}>${ICON[i]}<span>${l}</span></a>`).join('');
-  $('dialog')?.close();V[k](a&&decodeURIComponent(a));scrollTo(0,0);
+  $('dialog')?.close();hush();V[k](a&&decodeURIComponent(a));scrollTo(0,0);
 }
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&!e.defaultPrevented&&a.hash===(location.hash||'#home')){e.preventDefault();if(ses)leave();route()}});
 /* 설정에 다녀와도 공부하던 자리는 남는다 */
