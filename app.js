@@ -3,9 +3,9 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const LV=['','중학 기본','중학 심화','고등 기본','수능 필수','수능 고난도','토익·공무원','토플·텝스·편입','GRE·최상급','초등 기초'];
 const ORD=[9,1,2,3,4,5,6,7,8]; /* 초등 기초가 맨 앞 */
-const PER=50, GAP=[0,1,2,4,7,15,30,60,120], VER='2.3.0', FAR=1e6;
+const PER=50, GAP=[0,1,2,4,7,15,30,60,120], VER='2.4.0', FAR=1e6;
 const MODES={mix:'섞어서',ko:'뜻 고르기',en:'단어 고르기',cloze:'빈칸 채우기',spell:'철자 쓰기',listen:'듣고 고르기'};
-let W=[], byW=new Map(), S={}, meta={goal:50,log:{}}, ses=null, moved=false, tab={lv:0,note:'bad',stat:'day',q:''}, hide=false;
+let W=[], byW=new Map(), S={}, meta={goal:50,log:{}}, ses=null, moved=false, tab={lv:0,note:'bad',stat:'day',q:''}, hide=false, from='#home';
 
 const dayNo=(d=new Date())=>Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5); /* 사용자의 현지 날짜 */
 const store={get(k){try{return JSON.parse(localStorage.getItem('vm.'+k))}catch{return null}},set(k,v){try{localStorage.setItem('vm.'+k,JSON.stringify(v))}catch{}}};
@@ -88,13 +88,10 @@ note(a){
     out.innerHTML=!q?'<p class="none">영어 단어나 우리말 뜻으로<br>12,000개를 찾을 수 있어요.</p>':R.length?`<div class="head"><h2>찾은 단어 <small>(${num(R.length)}개)</small></h2></div>${list(R.slice(0,60),x=>LV[x.lv])}`:'<p class="none">찾는 단어가 없어요.<br>철자를 확인해 보세요.</p>'};
   const f=$('#find');f.value=tab.note==='bad'?'':tab.q;f.oninput=()=>{tab.q=f.value;if(tab.note==='bad'){tab.note='find';$$('[data-note]').forEach(b=>b.setAttribute('aria-selected',b.dataset.note==='find'))}show()};show();
 },
+/* 목록에서 단어를 누르면 그 자리부터 공부 화면이 열린다. 오답노트에서는 틀린 단어끼리, 나머지는 그 Day 안에서 오간다 */
 word(w){
-  const x=byW.get(w);if(!x)return V.note('find');const s=S[w],n=setNo(x),L=setOf(n),i=L.indexOf(x);
-  main.innerHTML=`${bar(`${LV[x.lv]} · Day ${dayIn(n)}`,'#day-'+n)}<article class="learn open view slide">${wordTop(x)}<div class="mean"><p>${esc(x.k)}</p></div>${x.x.map(sent).join('')}
-  ${box(ICON.star,'자주 쓰는 표현',x.c.map(exp).join(''))}${box(ICON.bulb,'기억하기',`<p>${esc(tip(x))}</p>${tip(x)!==x.t?`<p>${esc(x.t)}</p>`:''}`)}
-  ${x.s.length||x.f?`<section class="box plain">${x.s.length?`<p><b>비슷한 말</b> <span lang="en">${x.s.map(y=>byW.has(y)?`<a href="#word-${esc(y)}">${esc(y)}</a>`:esc(y)).join(', ')}</span></p>`:''}${x.f?`<p><b>헷갈리기 쉬운 말</b> ${esc(x.f)}</p>`:''}</section>`:''}
-  <p class="when">${s?s.d>=FAR?'한 번 본 단어예요.':(s.d<=dayNo()?'지금 복습할 때예요.':`${s.d-dayNo()}일 뒤에 복습으로 나와요.`):'아직 배우지 않은 단어예요.'}</p></article><footer class="foot walk">${arrow(-1,i>0)}<span>${i+1} / ${L.length}</span>${arrow(1,i<L.length-1)}</footer>`;
-  swipe(d=>{if(L[i+d]){side=d;location.replace('#word-'+encodeURIComponent(L[i+d].w))}},d=>!!L[i+d]);
+  const x=byW.get(w);if(!x)return V.note('find');const bad=from.startsWith('#note')&&tab.note==='bad'&&S[w]?.m>0,L=bad?wrongs().slice(0,300):setOf(setNo(x));
+  start(L,'learn',L.indexOf(x));ses.back=moved?from:'#day-'+setNo(x);keep();
 },
 stats(a){
   if(a)tab.stat=a; const t=dayNo(), D=[...Array(14)].map((_,i)=>t-13+i), one=tab.stat==='day', T=Object.values(meta.log).reduce((a,l)=>[a[0]+l.n,a[1]+l.r],[0,0]), lv=fresh()[0]?.lv||level();
@@ -132,6 +129,13 @@ function mergeIn(o){
 }
 /* 아래에서 올라오는 창 */
 function pop(h){const d=document.createElement('dialog');d.className='pop';d.innerHTML=h;document.body.append(d);d.onclick=e=>{if(e.target===d||e.target.closest('[data-shut]'))d.close()};d.onclose=()=>d.remove();d.showModal();return d}
+/* 더 보기: 공부 화면에 다 못 넣은 것 */
+const extra=x=>x.x[1]||x.c[1]||x.s.length||x.f||tip(x)!==x.t;
+function moreBox(x){
+  const s=S[x.w],part=(h,b)=>b?`<section><h3>${h}</h3>${b}</section>`:'',d=pop(`<h2 lang="en">${esc(x.w)}</h2><div class="more-in">${part('예문',x.x.slice(1).map(sent).join(''))}${part('자주 쓰는 표현',x.c.slice(1).map(exp).join(''))}${part('알아 두기',tip(x)!==x.t?`<p>${esc(x.t)}</p>`:'')}${part('비슷한 말',x.s.map(y=>`<p><b lang="en">${esc(y)}</b> ${esc(byW.get(y)?.k||'')}</p>`).join(''))}${part('헷갈리기 쉬운 말',x.f?`<p>${esc(x.f)}</p>`:'')}</div>
+  ${s&&s.d<FAR?`<p class="when">${s.d<=dayNo()?'지금 복습할 때예요.':`${s.d-dayNo()}일 뒤에 복습으로 나와요.`}</p>`:''}<button class="btn" data-shut>닫기</button>`);
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)say(b.dataset.say)});d.addEventListener('close',hush);
+}
 function pickLevel(){
   const now=fresh()[0]?.lv||level(),d=pop(`<h2>단계 고르기</h2><div class="levels">${ORD.map(v=>{const L=inLv(v);return`<button data-v="${v}" aria-pressed="${v===now}"><span>${LV[v]}</span><small>${num(L.length)}개 · ${pct(seen(L),L.length)}%</small></button>`}).join('')}</div>`);
   $$('[data-v]',d).forEach(b=>b.onclick=()=>{meta.lv=+b.dataset.v;meta.gt=Date.now();tab.lv=0;save();d.close();V.home()});
@@ -149,7 +153,7 @@ function moveBox(){
 /* 공부. kind: learn 빨간 시트, card 뒤집기, quiz 문제 */
 function start(L,kind,i=0){
   if(!L.length)return;const q=store.get('quiz')?.mode,m=()=>MODES[q]&&q!=='mix'?q:['ko','ko','en','cloze'][Math.random()*4|0];
-  ses={kind,back:location.hash||'#home',i,ok:0,bad:[],q:L.map(x=>kind==='quiz'?{w:x.w,m:m()}:{w:x.w})};step();
+  ses={kind,back:location.hash||'#home',at:location.hash||'#home',i,ok:0,bad:[],q:L.map(x=>kind==='quiz'?{w:x.w,m:m()}:{w:x.w})};step();
 }
 const keep=()=>store.set('go',ses);
 function leave(){const b=ses?.back||'#home';ses=null;keep();return b}
@@ -217,7 +221,7 @@ function swipe(go,can){
 }
 function learn(s,c,x){
   main.innerHTML=`<header class="bar"><button class="ic" data-quit aria-label="그만하기">${ICON.back}</button>${gauge(s)}${gear}</header>${sw()}
-  <article class="learn slide ${!hide||c.open?'open':''}">${wordTop(x)}${sheet(x)}${sent(x.x[0])}${box(ICON.star,'자주 쓰는 표현',exp(x.c[0]))}${box(ICON.bulb,'기억하기',`<p>${esc(tip(x))}</p>`,'late')}</article><footer class="foot four">${judge(s,c)}</footer>`;
+  <article class="learn slide ${!hide||c.open?'open':''}">${wordTop(x)}${sheet(x)}${sent(x.x[0])}${box(ICON.star,'자주 쓰는 표현'+(extra(x)?`<button class="mo" data-more>더 보기${ICON.next}</button>`:''),exp(x.c[0]))}${box(ICON.bulb,'기억하기',`<p>${esc(tip(x))}</p>`,'late')}</article><footer class="foot four">${judge(s,c)}</footer>`;
   judged(s,c,x);
 }
 function card(s,c,x){
@@ -257,18 +261,19 @@ function finish(){
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,[data-back]');if(!t||!main.contains(t))return;const d=t.dataset;
   if(d.say)say(d.say);
-  else if('back'in d){if(ses&&location.hash==='#settings'){e.preventDefault();history.replaceState(null,'',ses.back);resume()}else if(moved&&history.length>1&&!/^#(home|book|note)/.test(location.hash)){e.preventDefault();history.back()}}
+  else if('back'in d){if(ses&&location.hash==='#settings'){e.preventDefault();history.replaceState(null,'',ses.at||ses.back);resume()}else if(moved&&history.length>1&&!/^#(home|book|note)/.test(location.hash)){e.preventDefault();history.back()}}
   else if('sheet'in d){ses.q[ses.i].open=1;keep();$('.learn').classList.add('open')}
   else if('hide'in d){hide=!hide;store.set('hide',hide);
     if($('.words')){$('.words').classList.toggle('hide',hide);$$('.peek').forEach(b=>b.classList.remove('peek'));t.setAttribute('aria-pressed',hide);$('span',t).textContent=hide?'뜻 보이기':'뜻 가리기'}
     else{ses.q.forEach(c=>{c.open=0});keep();t.setAttribute('aria-checked',hide);$('.learn').classList.toggle('open',!hide)}}
   else if('peek'in d)t.classList.toggle('peek');
   else if('level'in d)pickLevel();
+  else if('more'in d)moreBox(byW.get(ses.q[ses.i].w));
   else if('move'in d)moveBox();
   else if(d.lv)V.book(d.lv);
   else if(d.note){V.note(d.note);if(d.note==='find')$('#find').focus()}
   else if(d.stat){V.stats(d.stat);scrollTo(0,0)}
-  else if('quit'in d){const b=leave();if((location.hash||'#home')===b)route();else location.hash=b}
+  else if('quit'in d){const w=ses.at?.startsWith('#word')&&moved&&location.hash===ses.at,b=leave();if(w)return history.back();if((location.hash||'#home')===b)route();else location.hash=b}
   else if(d.go){const n=+d.n,L=d.n&&setOf(n),F=d.n&&L.filter(x=>!S[x.w]);
     ({new:()=>start(fresh().slice(0,left()),'learn'),more:()=>start(fresh().slice(0,10),'learn'),all:()=>start(mix(W).slice(0,20),'quiz'),due:()=>start(mix(due()).slice(0,50),'learn'),learn:()=>start(L,'learn',F.length?L.indexOf(F[0]):0),cards:()=>start(L,'card'),quiz:()=>start(mix(L).slice(0,10),'quiz'),wrong:()=>start(mix(wrongs()).slice(0,20),'quiz')})[d.go]()}
 });
@@ -287,7 +292,7 @@ function route(){
 }
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&!e.defaultPrevented&&a.hash===(location.hash||'#home')){e.preventDefault();if(ses)leave();route()}});
 /* 설정에 다녀와도 공부하던 자리는 남는다 */
-addEventListener('hashchange',()=>{moved=true;if(!W.length)return;if(ses&&!/^#(settings|help)$/.test(location.hash)){if((location.hash||'#home')===ses.back&&/v-(settings|help)/.test(document.body.className))return resume();leave()}route()});
+addEventListener('hashchange',e=>{moved=true;const o=new URL(e.oldURL).hash||'#home';if(!/^#(word|settings|help)/.test(o))from=o;if(!W.length)return;if(ses&&!/^#(settings|help)$/.test(location.hash)){if((location.hash||'#home')===(ses.at||ses.back)&&/v-(settings|help)/.test(document.body.className))return resume();leave()}route()});
 
 (async()=>{
   try{
