@@ -3,7 +3,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const LV=['','중학 기본','중학 심화','고등 기본','수능 필수','수능 고난도','토익·공무원','토플·텝스·편입','GRE·최상급','초등 기초'];
 const ORD=[9,1,2,3,4,5,6,7,8]; /* 초등 기초가 맨 앞 */
-const PER=50, GAP=[0,1,2,4,7,15,30,60,120], VER='2.1.1', FAR=1e6;
+const PER=50, GAP=[0,1,2,4,7,15,30,60,120], VER='2.2.0', FAR=1e6;
 const MODES={mix:'섞어서',ko:'뜻 고르기',en:'단어 고르기',cloze:'빈칸 채우기',spell:'철자 쓰기',listen:'듣고 고르기'};
 let W=[], byW=new Map(), S={}, meta={goal:50,log:{}}, ses=null, moved=false, tab={lv:0,note:'bad',stat:'day',q:''}, hide=false;
 
@@ -49,7 +49,7 @@ const bar=(t,to,right=gear)=>`<header class="bar"><a class="ic" href="${to}" dat
 const NAV=[['home','홈','home'],['book','단어장','book'],['note','오답노트','note'],['stats','통계','stat']];
 
 /* 단어 한 장: 뜻, 예문 풀이, 표현 풀이를 빨간 시트가 덮는다 */
-const wordTop=x=>`<h2 class="big" lang="en" ${fit(x.w)}>${esc(x.w)}</h2><p class="ipa">/${esc(x.i)}/ ${spk(x.w)}</p>`;
+const wordTop=(x,b='')=>`<h2 class="big" lang="en" ${fit(x.w)}>${esc(x.w)}</h2><div class="ipa ${b?'with':''} ${x.i.length>17?'long':''}"><span>/${esc(x.i)}/ ${spk(x.w)}</span>${b}</div>`;
 const sheet=x=>`<div class="mean"><p>${esc(x.k)}</p><button class="sheet" data-sheet>${ICON.eye}<span>뜻 보기</span></button></div>`;
 const sent=e=>`<div class="sent"><p lang="en">${mark(e)}</p><p class="ko"><span class="veil">${esc(e[1])}</span></p></div>`;
 const box=(ic,t,b,c='')=>`<section class="box ${c}"><h3>${ic}${t}</h3>${b}</section>`;
@@ -112,7 +112,7 @@ settings(a){
   $('#mode').onchange=e=>store.set('quiz',{...store.get('quiz'),mode:e.target.value});
 },
 help(){
-  main.innerHTML=`${bar('이용 안내','#settings','')}<div class="set help">${[['오늘 공부','홈에서 <b>지금 시작하기</b>를 누르면 아직 안 본 단어가 차례로 나와요. 하루 단어 수는 설정에서 바꿔요.'],['뜻 가리기','처음 익힐 때는 끄고, 외웠는지 볼 때는 켜세요. 한 번 켜면 모든 단어의 뜻이 빨간 시트로 가려져요. 모르면 시트를 눌러 펼쳐 보세요.'],['단어 넘기기','왼쪽으로 밀거나 <b>다음</b>을 누르면 다음 단어, 오른쪽으로 밀거나 <b>이전</b>을 누르면 이전 단어예요. 몰라요, 알아요는 안 눌러도 돼요.'],['복습','<b>몰라요</b>를 누른 단어와 퀴즈에서 틀린 단어만 다음 날 복습에 나와요. 복습에서 <b>알아요</b>를 누를수록 다시 나오는 간격이 길어져요.'],['오답노트','퀴즈에서 틀린 단어가 모여요. 두 번 맞히면 빠져요.'],['기록','기록은 이 기기에만 저장돼요. 기기를 바꿀 때는 설정에서 기록을 내보내세요.']].map(([a,b])=>`<section class="card"><h2>${a}</h2><p>${b}</p></section>`).join('')}</div>`;
+  main.innerHTML=`${bar('이용 안내','#settings','')}<div class="set help">${[['오늘 공부','홈에서 <b>지금 시작하기</b>를 누르면 아직 안 본 단어가 차례로 나와요. 하루 단어 수는 설정에서 바꿔요.'],['뜻 가리기','처음 익힐 때는 끄고, 외웠는지 볼 때는 켜세요. 한 번 켜면 모든 단어의 뜻이 빨간 시트로 가려져요. 모르면 시트를 눌러 펼쳐 보세요.'],['단어 넘기기','왼쪽으로 밀거나 <b>다음</b>을 누르면 다음 단어, 오른쪽으로 밀거나 <b>이전</b>을 누르면 이전 단어예요. 맨 위 막대를 끌면 먼 단어로 바로 가요. 몰라요, 알아요는 안 눌러도 돼요.'],['복습','<b>몰라요</b>를 누른 단어와 퀴즈에서 틀린 단어만 다음 날 복습에 나와요. 복습에서 <b>알아요</b>를 누를수록 다시 나오는 간격이 길어져요.'],['오답노트','퀴즈에서 틀린 단어가 모여요. 두 번 맞히면 빠져요.'],['기록','기록은 이 기기에만 저장돼요. 기기를 바꿀 때는 설정에서 기록을 내보내세요.']].map(([a,b])=>`<section class="card"><h2>${a}</h2><p>${b}</p></section>`).join('')}</div>`;
 }};
 const row=(x,i)=>`<li><a href="#word-${esc(x.w)}"><i>${i}</i><b lang="en">${esc(x.w)}</b></a><button data-peek aria-label="${esc(x.w)} 뜻 보기"><span>${esc(x.k)}</span></button></li>`;
 /* 날마다 정답률 꺾은선 */
@@ -160,24 +160,41 @@ function options(x){
   return mix([x,...mix(same.length>=3?same:P).slice(0,3)]);
 }
 const count=s=>{const p=(s.i+1)/s.q.length*200;return`<div class="count" role="img" aria-label="${s.q.length}개 중 ${s.i+1}번째"><span class="line"><i style="width:${Math.min(100,p)}%"></i></span><b>${s.i+1} / ${s.q.length}</b><span class="line"><i style="width:${Math.max(0,p-100)}%"></i></span></div>`};
+/* 끌어서 먼 단어로 가는 막대. 숫자 옆에 그 자리의 단어가 나온다 */
+const gauge=s=>{const n=s.q.length;return`<div class="count gauge" role="slider" tabindex="0" aria-label="단어 위치" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${s.i+1}" style="--p:${n>1?s.i/(n-1):1}"><b>${s.i+1} / ${n}</b><span class="rail"><i></i><u></u></span></div>`};
+function drag(s,jump){
+  const g=$('.gauge'),n=s.q.length;let to=s.i,on=false;
+  const at=e=>{const r=$('.rail',g).getBoundingClientRect(),p=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));to=Math.round(p*(n-1));g.style.setProperty('--p',n>1?to/(n-1):1);g.setAttribute('aria-valuenow',to+1);$('b',g).innerHTML=`${to+1} / ${n} <span lang="en">${esc(s.q[to].w)}</span>`};
+  g.onpointerdown=e=>{if(!e.isPrimary||e.button)return;on=true;g.classList.add('hold');g.setPointerCapture(e.pointerId);at(e)};
+  g.onpointermove=e=>{if(on)at(e)};
+  g.onpointerup=()=>{if(on){on=false;jump(to)}};g.onpointercancel=()=>{if(on)step()};
+  g.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+}
+/* 단어부터 기억하기까지 한 화면에 들어오도록, 넘치는 만큼만 간격과 글자를 줄인다 */
+function pack(){
+  const a=$('.learn:not(.view)'),f=$('.foot.four');if(!a||!f)return;
+  const room=innerHeight-f.offsetHeight-(a.getBoundingClientRect().top+scrollY), set=k=>{a.style.setProperty('--k',k);a.classList.toggle('tight',k<.93);return a.offsetHeight<=room};
+  if(set(1))return;let lo=.6,hi=1;for(let i=0;i<6;i++){const k=(lo+hi)/2;set(k)?lo=k:hi=k}set(lo);
+}
+addEventListener('resize',pack);document.fonts?.addEventListener?.('loadingdone',pack);
 const shut=`<button class="ic" data-quit aria-label="그만하기">${ICON.close}</button>`;
 function step(){
   const s=ses;document.body.className='busy';scrollTo(0,0);if(s.i>=s.q.length)return finish();
   const c=s.q[s.i],x=byW.get(c.w);if(!x){s.q.splice(s.i,1);return step()}
-  ({learn,card,quiz})[s.kind](s,c,x);keep();
+  ({learn,card,quiz})[s.kind](s,c,x);pack();keep();
 }
 /* 아래 줄: 양 끝은 이전과 다음, 가운데는 몰라요와 알아요. 넘기기만 하면 본 단어로만 남는다 */
 const arrow=(d,on)=>`<button class="ar" data-turn="${d}" ${on?'':'disabled'}>${ICON.next}<span>${d<0?'이전':'다음'}</span></button>`;
 const judge=(s,c)=>`${arrow(-1,s.i>0)}<button class="btn no" id="no" aria-pressed="${c.a===0}">${ICON.x}몰라요</button><button class="btn pri" id="yes" aria-pressed="${c.a===1}">${ICON.ok}알아요</button>${arrow(1,true)}`;
 let side=0;
 function judged(s,c,x){
-  const move=d=>{if(s.i+d<0)return;if(d>0)look(x.w);s.i+=d;side=d;step()};
+  const jump=i=>{if(i<0)return;c.v=1;if(i>s.i)look(x.w);side=Math.sign(i-s.i);s.i=i;step()}, move=d=>jump(s.i+d);
   const mark=a=>{
     if(c.a!==a){const l=today(); /* 되돌아와 다르게 고르면 앞서 누른 것은 없던 일로 */
       if(c.was){S[x.w]=c.was;l.n-=c.add[0];l.r-=c.add[1]}else look(x.w);
       c.was={...S[x.w]};const n=l.n,r=l.r;grade(x.w,!!a);c.add=[l.n-n,l.r-r];c.a=a}
     move(1)};
-  $('#no').onclick=()=>mark(0);$('#yes').onclick=()=>mark(1);swipe(move,d=>s.i+d>=0);
+  $('#no').onclick=()=>mark(0);$('#yes').onclick=()=>mark(1);swipe(move,d=>s.i+d>=0);drag(s,jump);
 }
 /* 손가락으로 밀기: 왼쪽은 다음, 오른쪽은 이전. 위아래 스크롤은 브라우저에 맡긴다 */
 function swipe(go,can){
@@ -196,12 +213,12 @@ function swipe(go,can){
   el.addEventListener('click',e=>{if(on){e.preventDefault();e.stopPropagation();on=false}},true);
 }
 function learn(s,c,x){
-  main.innerHTML=`<header class="bar"><button class="ic" data-quit aria-label="그만하기">${ICON.back}</button>${count(s)}${gear}</header>${sw()}
-  <article class="learn slide ${!hide||c.open?'open':''}">${wordTop(x)}${sheet(x)}${sent(x.x[0])}${box(ICON.star,'자주 쓰는 표현',exp(x.c[0]))}${box(ICON.bulb,'기억하기',`<p>${esc(tip(x))}</p>`,'late')}</article><footer class="foot four">${judge(s,c)}</footer>`;
+  main.innerHTML=`<header class="bar"><button class="ic" data-quit aria-label="그만하기">${ICON.back}</button>${gauge(s)}${gear}</header>
+  <article class="learn slide ${!hide||c.open?'open':''}">${wordTop(x,sw())}${sheet(x)}${sent(x.x[0])}${box(ICON.star,'자주 쓰는 표현',exp(x.c[0]))}${box(ICON.bulb,'기억하기',`<p>${esc(tip(x))}</p>`,'late')}</article><footer class="foot four">${judge(s,c)}</footer>`;
   judged(s,c,x);
 }
 function card(s,c,x){
-  main.innerHTML=`<div class="flip"><header class="bar"><span class="ic"></span><b>${s.i+1} / ${s.q.length}</b>${shut}</header>
+  main.innerHTML=`<div class="flip"><header class="bar"><span class="ic"></span>${gauge(s)}${shut}</header>
   <div class="deck slide"><div class="turn ${c.open?'on':''}"><button class="side" id="flip" ${c.open?'inert':''}><span class="big" lang="en" ${fit(x.w)}>${esc(x.w)}</span><svg class="wave" viewBox="0 0 300 180" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26C60 0 90 40 150 44S250 4 300 22V180H0Z" fill="#e6effe"/><path d="M0 92C70 120 130 66 190 72S270 96 300 84V180H0Z" fill="#d6e5fd"/></svg><span class="tap">${ICON.turn}뒤집기</span></button>
   <div class="side rear" ${c.open?'':'inert'}><p class="w" lang="en">${esc(x.w)}</p><p class="ipa">/${esc(x.i)}/ ${spk(x.w)}</p><p class="k">${esc(x.k)}</p>${sent(x.x[0])}</div></div></div>
   <footer class="foot four">${judge(s,c)}</footer></div>`;
@@ -227,7 +244,7 @@ function quiz(s,c,x){
   if(c.a!=null)done(c.a,false);else if(c.m==='listen')say(x.w);
 }
 function finish(){
-  const s=ses,n=s.q.length,Q=s.kind==='quiz',b=[...new Set(Q?s.bad:s.q.filter(c=>c.a===0).map(c=>c.w))].map(w=>byW.get(w)).filter(Boolean),all=s.q.map(c=>byW.get(c.w)),back=leave();
+  const s=ses,Q=s.kind==='quiz',n=Q?s.q.length:s.q.filter(c=>c.v).length,b=[...new Set(Q?s.bad:s.q.filter(c=>c.a===0).map(c=>c.w))].map(w=>byW.get(w)).filter(Boolean),all=s.q.map(c=>byW.get(c.w)),back=leave();
   main.innerHTML=`<article class="result"><div class="win">${CONFETTI}${CUP}</div><h1>${Q?`${n}개 중<br><span><em>${s.ok}개</em> 정답!</span>`:`단어<br><span><em>${n}개</em> 봤어요!</span>`}</h1>
   ${b.length?`<section class="box miss"><h2>${ICON.medal}${Q?'틀린':'모르는'} 단어 <small>(${b.length}개)</small></h2><p class="ko">내일 복습에 나와요.</p><ul>${b.map(x=>`<li>${ICON.bad}<b lang="en">${esc(x.w)}</b><span>${esc(x.k)}</span></li>`).join('')}</ul></section>`:Q?'<p class="sub">모두 맞혔어요.</p>':''}</article>
   <footer class="foot"><button class="btn pri" id="re">${Q?ICON.again:ICON.play}${Q?'다시 풀기':'퀴즈 풀기'}</button><a class="btn" href="#home">${ICON.home}홈으로</a></footer>`;
