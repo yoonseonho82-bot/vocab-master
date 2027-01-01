@@ -3,7 +3,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const LV=['','중학 기본','중학 심화','고등 기본','수능 필수','수능 고난도','토익·공무원','토플·텝스·편입','GRE·최상급','초등 기초'];
 const ORD=[9,1,2,3,4,5,6,7,8]; /* 초등 기초가 맨 앞 */
-const PER=50, GAP=[0,1,2,4,7,15,30,60,120], VER='2.1.0', FAR=1e6;
+const PER=50, GAP=[0,1,2,4,7,15,30,60,120], VER='2.1.1', FAR=1e6;
 const MODES={mix:'섞어서',ko:'뜻 고르기',en:'단어 고르기',cloze:'빈칸 채우기',spell:'철자 쓰기',listen:'듣고 고르기'};
 let W=[], byW=new Map(), S={}, meta={goal:50,log:{}}, ses=null, moved=false, tab={lv:0,note:'bad',stat:'day',q:''}, hide=false;
 
@@ -188,9 +188,11 @@ function swipe(go,can){
   el.onpointermove=e=>{if(x0==null)return;dx=e.clientX-x0;
     if(!on&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(e.clientY-y0)){on=true;el.classList.remove('fromR','fromL');el.setPointerCapture(e.pointerId)}
     if(on)el.style.transform=`translateX(${can(dx<0?1:-1)?dx:dx/5}px)`};
-  el.onpointerup=el.onpointercancel=e=>{if(x0==null)return;x0=null;const d=dx<0?1:-1,far=Math.abs(dx);
+  el.onpointerup=el.onpointercancel=e=>{if(x0==null)return;x0=null;const d=dx<0?1:-1,far=Math.abs(dx);setTimeout(()=>{on=false},60);
     if(on&&e.type==='pointerup'&&can(d)&&(far>70||far>28&&far/(e.timeStamp-t0)>.45))return go(d);
     if(on){el.style.transition='transform .2s';el.style.transform='';setTimeout(()=>{el.style.transition=''},210)}};
+  /* 밀기를 직접 처리한다고 알려야 바로 다음 누르기가 무시되지 않는다 */
+  el.addEventListener('touchmove',e=>{if(on&&e.cancelable)e.preventDefault()},{passive:false});
   el.addEventListener('click',e=>{if(on){e.preventDefault();e.stopPropagation();on=false}},true);
 }
 function learn(s,c,x){
