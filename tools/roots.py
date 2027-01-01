@@ -100,10 +100,17 @@ dem|사람들|democracy democratic demographic demography epidemic pandemic ende
 liber|자유|liberal liberally liberty liberate liberated liberation
 turb/troub|어지럽히다|disturb disturbance undisturbed turbulent turbulence perturb trouble troublesome troubleshoot
 '''
+# 순서: 쉬운 단계의 단어에 많이 나오고, 단어 안에서 꼴과 뜻이 잘 보이는 어원이 먼저
+LEVEL={9:5,1:4,2:3,3:2,4:1,5:.4,6:.4,7:.1,8:0}
+EASY=set('port vis graph press form sign act tele auto cycl photo uni bio dict ject just people popul fin val equ loc rupt tract struct spect scrib sens medi nov mort labor phon aud mot sci ann geo cred hydr meter sect'.split())
+HARD=set('sist cess fact cept pos tain mit fer sequ pend tend cur fus gen cogn lect pel quest rect grat cord voc capit spir turb cid solv vac sid'.split())
+def rank(r):
+    i,nm,_,f,L=r
+    return sum(LEVEL[lv[w]]*(1 if f[0] in w else .75 if any(x in w for x in nm.split(' · ')) else .45) for w in L)*(1.35 if i in EASY else .65 if i in HARD else 1)
 if __name__=='__main__':
-    order={}
+    order={};lv={}
     for f in json.load(open('data/index.json'))['files']:
-        for w in json.load(open('data/'+f)):order[w['w']]=len(order)
+        for w in json.load(open('data/'+f)):order[w['w']]=len(order);lv[w['w']]=w['lv']
     out=[];ids=set()
     for l in T.strip().split('\n'):
         f,k,ws=l.split('|');a,_,b=f.partition('/');a=a.split();L=ws.split()
@@ -113,5 +120,6 @@ if __name__=='__main__':
         odd=[w for w in L if not any(x in w for x in a+b.split())]
         if odd:print('글자꼴 확인',a[0],*odd)
         assert len(L)>=5 and a[0] not in ids,a;ids.add(a[0]);out.append([a[0],' · '.join(a),k,a+b.split(),L])
+    out.sort(key=rank,reverse=True)
     json.dump(out,open('data/roots.json','w'),ensure_ascii=False,separators=(',',':'))
     A=[w for r in out for w in r[4]];print(len(out),'어원',len(A),'자리',len(set(A)),'단어')

@@ -3,7 +3,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const LV=['','중학 기본','중학 심화','고등 기본','수능 필수','수능 고난도','토익·공무원','토플·텝스·편입','GRE·최상급','초등 기초'];
 const ORD=[9,1,2,3,4,5,6,7,8]; /* 초등 기초가 맨 앞 */
-const PER=50, GAP=[0,1,2,4,7,15,30,60,120], VER='2.5.0', FAR=1e6;
+const PER=50, GAP=[0,1,2,4,7,15,30,60,120], VER='2.5.1', FAR=1e6;
 const MODES={mix:'섞어서',ko:'뜻 고르기',en:'단어 고르기',cloze:'빈칸 채우기',spell:'철자 쓰기',listen:'듣고 고르기'};
 let W=[], byW=new Map(), S={}, meta={goal:50,log:{}}, ses=null, moved=false, tab={lv:0,note:'bad',stat:'day',q:''}, hide=false, from='#home', KIN=[], kin=new Map();
 
@@ -115,7 +115,7 @@ settings(a){
   $('#mode').onchange=e=>store.set('quiz',{...store.get('quiz'),mode:e.target.value});
 },
 help(){
-  main.innerHTML=`${bar('이용 안내','#settings','')}<div class="set help">${[['오늘 공부','홈에서 <b>지금 시작하기</b>를 누르면 아직 안 본 단어가 차례로 나와요. 하루 단어 수는 설정에서 바꿔요.'],['뜻 가리기','처음 익힐 때는 끄고, 외웠는지 볼 때는 켜세요. 한 번 켜면 모든 단어의 뜻이 빨간 시트로 가려져요. 모르면 시트를 눌러 펼쳐 보세요.'],['단어 넘기기','왼쪽으로 밀거나 <b>다음</b>을 누르면 다음 단어, 오른쪽으로 밀거나 <b>이전</b>을 누르면 이전 단어예요. 맨 위 막대를 끌면 먼 단어로 바로 가요. 몰라요, 알아요는 안 눌러도 돼요.'],['복습','<b>몰라요</b>를 누른 단어와 퀴즈에서 틀린 단어만 다음 날 복습에 나와요. 복습에서 <b>알아요</b>를 누를수록 다시 나오는 간격이 길어져요.'],['어원','어원이 같은 단어는 <b>기억하기</b> 옆의 <b>같은 어원</b>에서 함께 볼 수 있어요. <b>어원</b> 탭에서는 어원 하나씩 골라 공부해요.'],['오답노트','퀴즈에서 틀린 단어가 모여요. 두 번 맞히면 빠져요.'],['기록','기록은 이 기기에만 저장돼요. 기기를 바꿀 때는 설정에서 기록을 내보내세요.']].map(([a,b])=>`<section class="card"><h2>${a}</h2><p>${b}</p></section>`).join('')}</div>`;
+  main.innerHTML=`${bar('이용 안내','#settings','')}<div class="set help">${[['오늘 공부','홈에서 <b>지금 시작하기</b>를 누르면 아직 안 본 단어가 차례로 나와요. 하루 단어 수는 설정에서 바꿔요.'],['뜻 가리기','처음 익힐 때는 끄고, 외웠는지 볼 때는 켜세요. 한 번 켜면 모든 단어의 뜻이 빨간 시트로 가려져요. 모르면 시트를 눌러 펼쳐 보세요.'],['단어 넘기기','왼쪽으로 밀거나 <b>다음</b>을 누르면 다음 단어, 오른쪽으로 밀거나 <b>이전</b>을 누르면 이전 단어예요. 맨 위 막대를 끌면 먼 단어로 바로 가요. 몰라요, 알아요는 안 눌러도 돼요.'],['복습','<b>몰라요</b>를 누른 단어와 퀴즈에서 틀린 단어만 다음 날 복습에 나와요. 복습에서 <b>알아요</b>를 누를수록 다시 나오는 간격이 길어져요.'],['어원','어원이 같은 단어는 <b>기억하기</b> 옆의 <b>같은 어원</b>에서 함께 볼 수 있어요. <b>어원</b> 탭에서는 어원 하나씩 골라 공부해요. 쉬운 단어에 많이 나오는 어원이 위에 있어요.'],['오답노트','퀴즈에서 틀린 단어가 모여요. 두 번 맞히면 빠져요.'],['기록','기록은 이 기기에만 저장돼요. 기기를 바꿀 때는 설정에서 기록을 내보내세요.']].map(([a,b])=>`<section class="card"><h2>${a}</h2><p>${b}</p></section>`).join('')}</div>`;
 }};
 /* 단어 목록: Day 하나 또는 어원 하나 */
 function list(t,to,L,n,r){
@@ -318,7 +318,7 @@ addEventListener('hashchange',e=>{moved=true;const o=new URL(e.oldURL).hash||'#h
     const ix=await(await fetch('data/index.json')).json(),rt=fetch('data/roots.json').then(r=>{if(!r.ok)throw 0;return r.json()});rt.catch(()=>{});let n=0;
     const parts=await Promise.all(ix.files.map(async f=>{const r=await fetch('data/'+f);if(!r.ok)throw 0;const j=await r.json();n+=j.length;$('#load').textContent=`단어를 불러오고 있어요. ${pct(n,ix.total)}%`;return j}));
     W=parts.flat();byW=new Map(W.map(x=>[x.w,x]));
-    KIN=(await rt).map(([id,nm,k,f,L])=>({id,nm,k,f,L:L.map(w=>byW.get(w))})).sort((a,b)=>b.L.length-a.L.length);KIN.forEach(r=>r.L.forEach(x=>kin.set(x.w,[...kin.get(x.w)||[],r])));
+    KIN=(await rt).map(([id,nm,k,f,L])=>({id,nm,k,f,L:L.map(w=>byW.get(w))}));KIN.forEach(r=>r.L.forEach(x=>kin.set(x.w,[...kin.get(x.w)||[],r])));
   }catch{$('#load').textContent='단어를 불러오지 못했어요. 새로 고침해 주세요.';return}
   S=store.get('state')||{};hide=!!store.get('hide');meta={...meta,...store.get('meta')};
   const p=store.get('go');if(/^#(settings|help)$/.test(location.hash))history.replaceState(null,'',' ');
