@@ -3,7 +3,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const LV=['','중학 기본','중학 심화','고등 기본','수능 필수','수능 고난도','토익·공무원','토플·텝스·편입','GRE·최상급','초등 기초'];
 const ORD=[9,1,2,3,4,5,6,7,8]; /* 초등 기초가 맨 앞 */
-const PER=50, GAP=[0,1,2,4,7,15,30,60,120], VER='2.5.1', FAR=1e6;
+const PER=50, GAP=[0,1,2,4,7,15,30,60,120], VER='2.5.2', FAR=1e6;
 const MODES={mix:'섞어서',ko:'뜻 고르기',en:'단어 고르기',cloze:'빈칸 채우기',spell:'철자 쓰기',listen:'듣고 고르기'};
 let W=[], byW=new Map(), S={}, meta={goal:50,log:{}}, ses=null, moved=false, tab={lv:0,note:'bad',stat:'day',q:''}, hide=false, from='#home', KIN=[], kin=new Map();
 
@@ -117,11 +117,11 @@ settings(a){
 help(){
   main.innerHTML=`${bar('이용 안내','#settings','')}<div class="set help">${[['오늘 공부','홈에서 <b>지금 시작하기</b>를 누르면 아직 안 본 단어가 차례로 나와요. 하루 단어 수는 설정에서 바꿔요.'],['뜻 가리기','처음 익힐 때는 끄고, 외웠는지 볼 때는 켜세요. 한 번 켜면 모든 단어의 뜻이 빨간 시트로 가려져요. 모르면 시트를 눌러 펼쳐 보세요.'],['단어 넘기기','왼쪽으로 밀거나 <b>다음</b>을 누르면 다음 단어, 오른쪽으로 밀거나 <b>이전</b>을 누르면 이전 단어예요. 맨 위 막대를 끌면 먼 단어로 바로 가요. 몰라요, 알아요는 안 눌러도 돼요.'],['복습','<b>몰라요</b>를 누른 단어와 퀴즈에서 틀린 단어만 다음 날 복습에 나와요. 복습에서 <b>알아요</b>를 누를수록 다시 나오는 간격이 길어져요.'],['어원','어원이 같은 단어는 <b>기억하기</b> 옆의 <b>같은 어원</b>에서 함께 볼 수 있어요. <b>어원</b> 탭에서는 어원 하나씩 골라 공부해요. 쉬운 단어에 많이 나오는 어원이 위에 있어요.'],['오답노트','퀴즈에서 틀린 단어가 모여요. 두 번 맞히면 빠져요.'],['기록','기록은 이 기기에만 저장돼요. 기기를 바꿀 때는 설정에서 기록을 내보내세요.']].map(([a,b])=>`<section class="card"><h2>${a}</h2><p>${b}</p></section>`).join('')}</div>`;
 }};
-/* 단어 목록: Day 하나 또는 어원 하나 */
+/* 단어 목록: Day 하나 또는 어원 하나. 어원은 단계별로 나눠 보인다 */
 function list(t,to,L,n,r){
-  const k=seen(L),lv=fresh()[0]?.lv||level(),h=r?L.findIndex(x=>hard(x,lv)):-1;
+  const k=seen(L);
   main.innerHTML=`${bar(t,to)}<div class="pad"><button class="cover" data-hide aria-pressed="${hide}">${ICON.eye}<span>${hide?'뜻 보이기':'뜻 가리기'}</span></button></div>
-  <ol class="card words ${r?'by':''} ${hide?'hide':''}">${L.map((x,i)=>(i===h?`<li class="sep">${i?'여기부터':'모두'} ${LV[lv]}보다 어려운 단어</li>`:'')+row(x,i+1,r)).join('')}</ol>
+  <ol class="card words ${r?'by':''} ${hide?'hide':''}">${L.map((x,i)=>(r&&x.lv!==L[i-1]?.lv?`<li class="sep">${LV[x.lv]} <small>${L.filter(y=>y.lv===x.lv).length}개</small></li>`:'')+row(x,i+1,r)).join('')}</ol>
   <footer class="foot"><button class="btn pri" data-go="learn" data-n="${n}">${k&&k<L.length?'이어서 학습':k?'다시 학습':'학습 시작'} ${ICON.play}</button><div class="two"><button class="btn" data-go="cards" data-n="${n}">${ICON.cards}카드</button><button class="btn" data-go="quiz" data-n="${n}">${CUP}퀴즈</button></div></footer>`;
 }
 const row=(x,i,r)=>`<li><a href="#word-${esc(x.w)}"><i>${i}</i><b lang="en">${r?lit(x.w,r):esc(x.w)}</b></a><button data-peek aria-label="${esc(x.w)} 뜻 보기"><span>${esc(x.k)}</span></button></li>`;
