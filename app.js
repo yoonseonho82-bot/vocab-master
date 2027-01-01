@@ -3,7 +3,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const LV=['','중학 기본','중학 심화','고등 기본','수능 필수','수능 고난도','토익·공무원','토플·텝스·편입','GRE·최상급','초등 기초'];
 const ORD=[9,1,2,3,4,5,6,7,8]; /* 초등 기초가 맨 앞 */
-const PER=50, GAP=[0,1,2,4,7,15,30,60,120], VER='2.2.0', FAR=1e6;
+const PER=50, GAP=[0,1,2,4,7,15,30,60,120], VER='2.2.1', FAR=1e6;
 const MODES={mix:'섞어서',ko:'뜻 고르기',en:'단어 고르기',cloze:'빈칸 채우기',spell:'철자 쓰기',listen:'듣고 고르기'};
 let W=[], byW=new Map(), S={}, meta={goal:50,log:{}}, ses=null, moved=false, tab={lv:0,note:'bad',stat:'day',q:''}, hide=false;
 
@@ -49,7 +49,7 @@ const bar=(t,to,right=gear)=>`<header class="bar"><a class="ic" href="${to}" dat
 const NAV=[['home','홈','home'],['book','단어장','book'],['note','오답노트','note'],['stats','통계','stat']];
 
 /* 단어 한 장: 뜻, 예문 풀이, 표현 풀이를 빨간 시트가 덮는다 */
-const wordTop=(x,b='')=>`<h2 class="big" lang="en" ${fit(x.w)}>${esc(x.w)}</h2><div class="ipa ${b?'with':''} ${x.i.length>17?'long':''}"><span>/${esc(x.i)}/ ${spk(x.w)}</span>${b}</div>`;
+const wordTop=x=>`<h2 class="big" lang="en" ${fit(x.w)}>${esc(x.w)}</h2><p class="ipa">/${esc(x.i)}/ ${spk(x.w)}</p>`;
 const sheet=x=>`<div class="mean"><p>${esc(x.k)}</p><button class="sheet" data-sheet>${ICON.eye}<span>뜻 보기</span></button></div>`;
 const sent=e=>`<div class="sent"><p lang="en">${mark(e)}</p><p class="ko"><span class="veil">${esc(e[1])}</span></p></div>`;
 const box=(ic,t,b,c='')=>`<section class="box ${c}"><h3>${ic}${t}</h3>${b}</section>`;
@@ -160,21 +160,23 @@ function options(x){
   return mix([x,...mix(same.length>=3?same:P).slice(0,3)]);
 }
 const count=s=>{const p=(s.i+1)/s.q.length*200;return`<div class="count" role="img" aria-label="${s.q.length}개 중 ${s.i+1}번째"><span class="line"><i style="width:${Math.min(100,p)}%"></i></span><b>${s.i+1} / ${s.q.length}</b><span class="line"><i style="width:${Math.max(0,p-100)}%"></i></span></div>`};
-/* 끌어서 먼 단어로 가는 막대. 숫자 옆에 그 자리의 단어가 나온다 */
-const gauge=s=>{const n=s.q.length;return`<div class="count gauge" role="slider" tabindex="0" aria-label="단어 위치" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${s.i+1}" style="--p:${n>1?s.i/(n-1):1}"><b>${s.i+1} / ${n}</b><span class="rail"><i></i><u></u></span></div>`};
+/* 위 막대를 끌면 먼 단어로 간다. 모양은 퀴즈 막대와 같고, 끄는 동안만 그 자리의 단어가 아래에 뜬다 */
+const gauge=s=>count(s).replace('class="count" role="img"',`class="count gauge" role="slider" tabindex="0" aria-valuemin="1" aria-valuemax="${s.q.length}" aria-valuenow="${s.i+1}"`);
 function drag(s,jump){
-  const g=$('.gauge'),n=s.q.length;let to=s.i,on=false;
-  const at=e=>{const r=$('.rail',g).getBoundingClientRect(),p=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));to=Math.round(p*(n-1));g.style.setProperty('--p',n>1?to/(n-1):1);g.setAttribute('aria-valuenow',to+1);$('b',g).innerHTML=`${to+1} / ${n} <span lang="en">${esc(s.q[to].w)}</span>`};
+  const g=$('.gauge');if(!g)return;const n=s.q.length,B=$$('.line',g);let to=s.i,on=false;
+  const at=e=>{const [a,b]=B.map(l=>l.getBoundingClientRect()),x=e.clientX,p=x<a.right?Math.max(0,(x-a.left)/a.width)/2:x>b.left?.5+Math.min(1,(x-b.left)/b.width)/2:.5;
+    to=Math.max(0,Math.min(n-1,Math.ceil(p*n-.01)-1));const q=(to+1)/n*200;$('i',B[0]).style.width=Math.min(100,q)+'%';$('i',B[1]).style.width=Math.max(0,q-100)+'%';
+    $('b',g).textContent=`${to+1} / ${n}`;g.dataset.word=s.q[to].w;g.setAttribute('aria-valuenow',to+1)};
   g.onpointerdown=e=>{if(!e.isPrimary||e.button)return;on=true;g.classList.add('hold');g.setPointerCapture(e.pointerId);at(e)};
   g.onpointermove=e=>{if(on)at(e)};
   g.onpointerup=()=>{if(on){on=false;jump(to)}};g.onpointercancel=()=>{if(on)step()};
   g.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 }
-/* 단어부터 기억하기까지 한 화면에 들어오도록, 넘치는 만큼만 간격과 글자를 줄인다 */
+/* 단어부터 기억하기까지 한 화면에 들어오도록 위아래 간격을 줄인다. 그래도 넘칠 때만 글자를 줄인다 */
 function pack(){
   const a=$('.learn:not(.view)'),f=$('.foot.four');if(!a||!f)return;
-  const room=innerHeight-f.offsetHeight-(a.getBoundingClientRect().top+scrollY), set=k=>{a.style.setProperty('--k',k);a.classList.toggle('tight',k<.93);return a.offsetHeight<=room};
-  if(set(1))return;let lo=.6,hi=1;for(let i=0;i<6;i++){const k=(lo+hi)/2;set(k)?lo=k:hi=k}set(lo);
+  const room=()=>innerHeight-f.offsetHeight-(a.getBoundingClientRect().top+scrollY), set=v=>{main.style.setProperty('--g',Math.max(0,1-v*1.5)+'px');main.style.setProperty('--k',1-Math.max(0,v-.66)*.85);return a.offsetHeight<=room()};
+  if(set(0))return;let lo=0,hi=1;for(let i=0;i<7;i++){const v=(lo+hi)/2;set(v)?hi=v:lo=v}set(hi);
 }
 addEventListener('resize',pack);document.fonts?.addEventListener?.('loadingdone',pack);
 const shut=`<button class="ic" data-quit aria-label="그만하기">${ICON.close}</button>`;
@@ -213,12 +215,12 @@ function swipe(go,can){
   el.addEventListener('click',e=>{if(on){e.preventDefault();e.stopPropagation();on=false}},true);
 }
 function learn(s,c,x){
-  main.innerHTML=`<header class="bar"><button class="ic" data-quit aria-label="그만하기">${ICON.back}</button>${gauge(s)}${gear}</header>
-  <article class="learn slide ${!hide||c.open?'open':''}">${wordTop(x,sw())}${sheet(x)}${sent(x.x[0])}${box(ICON.star,'자주 쓰는 표현',exp(x.c[0]))}${box(ICON.bulb,'기억하기',`<p>${esc(tip(x))}</p>`,'late')}</article><footer class="foot four">${judge(s,c)}</footer>`;
+  main.innerHTML=`<header class="bar"><button class="ic" data-quit aria-label="그만하기">${ICON.back}</button>${gauge(s)}${gear}</header>${sw()}
+  <article class="learn slide ${!hide||c.open?'open':''}">${wordTop(x)}${sheet(x)}${sent(x.x[0])}${box(ICON.star,'자주 쓰는 표현',exp(x.c[0]))}${box(ICON.bulb,'기억하기',`<p>${esc(tip(x))}</p>`,'late')}</article><footer class="foot four">${judge(s,c)}</footer>`;
   judged(s,c,x);
 }
 function card(s,c,x){
-  main.innerHTML=`<div class="flip"><header class="bar"><span class="ic"></span>${gauge(s)}${shut}</header>
+  main.innerHTML=`<div class="flip"><header class="bar"><span class="ic"></span><b>${s.i+1} / ${s.q.length}</b>${shut}</header>
   <div class="deck slide"><div class="turn ${c.open?'on':''}"><button class="side" id="flip" ${c.open?'inert':''}><span class="big" lang="en" ${fit(x.w)}>${esc(x.w)}</span><svg class="wave" viewBox="0 0 300 180" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26C60 0 90 40 150 44S250 4 300 22V180H0Z" fill="#e6effe"/><path d="M0 92C70 120 130 66 190 72S270 96 300 84V180H0Z" fill="#d6e5fd"/></svg><span class="tap">${ICON.turn}뒤집기</span></button>
   <div class="side rear" ${c.open?'':'inert'}><p class="w" lang="en">${esc(x.w)}</p><p class="ipa">/${esc(x.i)}/ ${spk(x.w)}</p><p class="k">${esc(x.k)}</p>${sent(x.x[0])}</div></div></div>
   <footer class="foot four">${judge(s,c)}</footer></div>`;
