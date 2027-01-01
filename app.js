@@ -24,11 +24,11 @@ const due=()=>W.filter(x=>S[x.w]&&S[x.w].d<=dayNo()), wrongs=()=>W.filter(x=>S[x
 const sets=()=>Math.ceil(W.length/PER), setOf=n=>W.slice((n-1)*PER,n*PER), many=()=>meta.nw||10;
 /* 고른 단계부터 아직 안 본 단어 */
 const level=()=>meta.lv||ORD[0], fresh=()=>{const i=Math.max(0,W.findIndex(x=>x.lv===level()));return W.slice(i).filter(x=>!S[x.w])};
-const rootOf=w=>P.w[w]?.[0][P.w[w][1]][0], family=r=>(FAM[r]||[]).map(w=>byW.get(w));
+const rootOf=w=>{const p=P.w[w];return p?p[2]??p[0][p[1]][0]:undefined}, name=r=>r.replace(/_.*/,''), family=r=>(FAM[r]||[]).map(w=>byW.get(w));
 /* 오늘 새로 볼 단어: 같은 뿌리를 많게는 다섯 개 묶어 앞에 두고, 나머지는 순서대로 */
 function plan(){
   const F=fresh(),n=many();if(!F.length)return{root:'',g:[],rest:[]};
-  const lv=F[0].lv,top=ORD.indexOf(lv)+1,near=F.filter(x=>x.lv===lv);let root='',g=[];
+  const lv=F[0].lv,top=ORD.indexOf(lv)+(lv===ORD[0]?0:1),near=F.filter(x=>x.lv===lv);let root='',g=[];
   for(const x of near){const r=rootOf(x.w);if(!P.r[r])continue;const c=family(r).filter(y=>!S[y.w]&&ORD.indexOf(y.lv)<=top);if(c.length>=3){root=r;g=c.slice(0,Math.min(5,n));break}}
   return{root,g,rest:F.filter(x=>!g.includes(x)).slice(0,n-g.length)};
 }
@@ -58,7 +58,7 @@ function face(x,open){
   return`<div class="${c} ${m?'blue':'navy'} ${pic&&DARK.includes(w)?'day':''}"${sky}>${pic}<div class="solo"><p class="big" lang="en">${h}</p>${pic?'':Array.isArray(m)?`<p class="hid"><mark>${esc(w.slice(m[0],m[1]))}</mark> ${esc(m[2])}</p>`:m?`<p class="snd" style="--n:${Math.max(1.35,[...m].length)}">${esc(m)}</p>`:open?'':`<p class="sen" lang="en">${mark(x.x[0])}</p>`}</div></div>`;
 }
 /* 글자가 화면 너비를 넘으면 들어올 때까지 줄인다 */
-function fit(){$$('.word,.big,.cols').forEach(e=>{e.style.fontSize='';const room=e.parentElement.clientWidth-(e.matches('.big')?40:e.matches('.word')?24:0);let f=parseFloat(getComputedStyle(e).fontSize),n=0;while(e.scrollWidth>room+1&&f>20&&n++<30){f*=.94;e.style.fontSize=f+'px'}})}
+function fit(){$$('.word,.big,.cols').forEach(e=>{e.style.fontSize='';const room=e.parentElement.clientWidth-(e.matches('.big')?40:0);let f=parseFloat(getComputedStyle(e).fontSize),n=0;while(e.scrollWidth>room+1&&f>20&&n++<30){f*=.94;e.style.fontSize=f+'px'}})}
 addEventListener('resize',fit);
 /* 연상 풀이에서 소리를 크게 */
 const tip=x=>{const m=P.m[x.w],t=P.w[x.w]||!x.m||x.w==='believe'?x.t:x.m;let h=esc(t);if(typeof m==='string'){const i=h.indexOf(esc(m));if(i>=0)h=h.slice(0,i)+`<b>${esc(m)}</b>`+h.slice(i+esc(m).length)}return`<p class="tip">${h}</p>`};
@@ -67,24 +67,24 @@ const rest=(x,link)=>`${x.x.slice(1).map(ex).join('')}<dl>${x.m&&P.m[x.w]?`<dt>�
 const more=x=>`<details><summary>더 보기</summary>${rest(x)}</details>`;
 
 /* 가운데 빨간 기둥에 뿌리를 맞춘 단어 줄 */
-const cols=(L,r,k)=>`<div class="cols" lang="en">${L.map(x=>{const [g,i]=P.w[x.w],j=s=>esc(s.map(y=>y[0]).join('')),z=j(g.slice(i+1));return`<a href="#word-${esc(x.w)}"><i>${j(g.slice(0,i))}</i><u>${esc(r)}</u><i>${z||(k?`<small>${esc(x.k.split(/[,;]/)[0])}</small>`:'')}</i></a>`}).join('')}</div>`;
+const cols=(L,r,k)=>`<div class="cols" lang="en"><p class="rm" lang="ko">${esc(P.r[r])}</p>${L.map(x=>{const [g,i]=P.w[x.w],j=s=>esc(s.map(y=>y[0]).join('')),z=j(g.slice(i+1));return`<a href="#word-${esc(x.w)}"><i>${j(g.slice(0,i))}</i><u>${esc(name(r))}</u><i>${z||(k?`<small>${esc(x.k.split(/[,;]/)[0])}</small>`:'')}</i></a>`}).join('')}</div>`;
 
 /* 화면 */
 const V={
 home(){
-  const {root,g,rest}=plan(), N=g.length+rest.length, d=Math.min(20,due().length), lv=level(), L=W.filter(y=>y.lv===lv), f=rest[0], show=root?g:rest.slice(0,5);
+  const {root,g,rest}=plan(), N=g.length+rest.length, d=Math.min(20,due().length), lv=(g[0]||rest[0])?.lv||level(), L=W.filter(y=>y.lv===lv), f=rest[0], show=root?g:rest.slice(0,5);
   main.innerHTML=`<section class="home ${root?'pillar':'blue'}"><div class="htop"><select id="from" aria-label="공부할 단계">${ORD.map(v=>`<option value="${v}" ${v===lv?'selected':''}>${LV[v]}</option>`).join('')}</select><a href="#stats">기록</a></div>
-  ${root?`<p class="rm">${esc(P.r[root])}</p>${cols(g,root)}`:show.length?`<div class="five" lang="en">${show.map(x=>{const m=P.m[x.w];return`<p>${Array.isArray(m)?esc(x.w.slice(0,m[0]))+`<mark>${esc(x.w.slice(m[0],m[1]))}</mark>`+esc(x.w.slice(m[1])):esc(x.w)}</p>`}).join('')}</div>`:`<div class="five"><p>${d?'복습할 시간':'모두 외웠어요'}</p></div>`}
+  ${root?cols(g,root):show.length?`<div class="five" lang="en">${show.map(x=>{const m=P.m[x.w];return`<p>${Array.isArray(m)?esc(x.w.slice(0,m[0]))+`<mark>${esc(x.w.slice(m[0],m[1]))}</mark>`+esc(x.w.slice(m[1])):esc(x.w)}</p>`}).join('')}</div>`:`<div class="five"><p>${d?'복습할 시간':'모두 외웠어요'}</p></div>`}
   <div class="go">${N||d?`<button class="main" data-go="today">시작하기<small>${[d&&`복습 ${d}개`,N&&`새 단어 ${N}개`].filter(Boolean).join(', ')}</small></button>`:''}</div></section>`;
   $('#from').onchange=e=>{meta.lv=+e.target.value;meta.gt=Date.now();save();V.home()};
 },
 roots(){
   const R=Object.keys(P.r).map(r=>{const L=family(r);return[r,L.length,seen(L)]}).sort((a,b)=>b[1]-a[1]);
-  main.innerHTML=`<div class="wrap flat"><h1>뿌리</h1></div><div class="bands">${R.map(([r,n,s])=>{const t=`<b lang="en">${esc(r)}</b>`;return`<a href="#root-${esc(r)}" aria-label="${esc(r)}, ${esc(P.r[r])}, ${n}개 가운데 ${s}개 봤어요">${t}<span>${esc(P.r[r])}<small>${s?`${s} / `:''}${n}개</small></span><i style="clip-path:inset(0 ${100-pct(s,n)}% 0 0)">${t}<span>${esc(P.r[r])}<small>${s?`${s} / `:''}${n}개</small></span></i></a>`}).join('')}</div>`;
+  main.innerHTML=`<div class="wrap flat"><h1>뿌리</h1></div><div class="bands">${R.map(([r,n,s])=>{const t=`<b lang="en">${esc(name(r))}</b>`;return`<a href="#root-${esc(r)}" aria-label="${esc(name(r))}, ${esc(P.r[r])}, ${n}개 가운데 ${s}개 봤어요">${t}<span>${esc(P.r[r])}<small>${s?`${s} / `:''}${n}개</small></span><i style="clip-path:inset(0 ${100-pct(s,n)}% 0 0)">${t}<span>${esc(P.r[r])}<small>${s?`${s} / `:''}${n}개</small></span></i></a>`}).join('')}</div>`;
 },
 root(r){
   if(!P.r[r])return V.roots();const L=family(r);
-  main.innerHTML=`<section class="home pillar tall"><div class="htop"><a href="#roots">뒤로</a></div><p class="rm">${esc(P.r[r])}</p>${cols(L,r,1)}<div class="go stick"><button class="main" data-go="root" data-n="${esc(r)}">${L.some(x=>!S[x.w])?'이 단어들 외우기':'퀴즈로 확인하기'}</button></div></section>`;
+  main.innerHTML=`<section class="home pillar tall"><div class="htop"><a href="#roots">뒤로</a></div>${cols(L,r,1)}<div class="go stick"><button class="main" data-go="root" data-n="${esc(r)}">${L.some(x=>!S[x.w])?'이 단어들 외우기':'퀴즈로 확인하기'}</button></div></section>`;
 },
 book(){
   const bad=wrongs().length,now=fresh()[0],cur=now?(W.indexOf(now)/PER|0)+1:0;
@@ -105,11 +105,11 @@ wrong(){
 },
 word(w){
   const x=byW.get(w);if(!x)return V.book();const s=S[w],r=rootOf(w);
-  main.innerHTML=`<div class="study view"><div class="top"><a class="link" href="#set-${(W.indexOf(x)/PER|0)+1}" data-back>뒤로</a></div>${face(x,1)}<div class="text">${text(x)}${P.r[r]?`<p class="kin"><a href="#root-${esc(r)}">${esc(r)}에서 나온 단어 ${FAM[r].length}개</a></p>`:''}${rest(x,1)}<p class="sub">${s?(s.d<=dayNo()?'지금 복습할 때예요.':`${s.d-dayNo()}일 뒤에 다시 나와요.`):'아직 보지 않은 단어예요.'}</p></div></div>`;
+  main.innerHTML=`<div class="study view"><div class="top"><a class="link" href="#set-${(W.indexOf(x)/PER|0)+1}" data-back>뒤로</a></div>${face(x,1)}<div class="text">${text(x)}${P.r[r]?`<p class="kin"><a href="#root-${esc(r)}">${esc(name(r))}에서 나온 단어 ${FAM[r].length}개</a></p>`:''}${rest(x,1)}<p class="sub">${s?(s.d<=dayNo()?'지금 복습할 때예요.':`${s.d-dayNo()}일 뒤에 다시 나와요.`):'아직 보지 않은 단어예요.'}</p></div></div>`;
 },
 stats(){
-  const t=dayNo(), D=[...Array(7)].map((_,i)=>t-6+i), mx=Math.max(1,...D.map(d=>meta.log[d]?.n||0)), R=Object.keys(P.r).filter(r=>family(r).every(x=>S[x.w])).length;
-  main.innerHTML=`<section class="total"><div><a href="#home">뒤로</a><b>${num(seen(W))}</b><p>지금까지 본 단어</p></div></section><div class="wrap flat"><div class="nums"><div><b>${num(W.filter(x=>S[x.w]?.b>=6).length)}</b>오래 외운 단어</div><div><b>${R}</b>모두 본 뿌리</div><div><b>${streak()}일</b>이어서 공부</div></div>
+  const t=dayNo(), D=[...Array(7)].map((_,i)=>t-6+i), mx=Math.max(1,...D.map(d=>meta.log[d]?.n||0)), done=Object.keys(P.r).filter(r=>family(r).every(x=>S[x.w])).length;
+  main.innerHTML=`<section class="total"><div><a href="#home">뒤로</a><b>${num(seen(W))}</b><p>지금까지 본 단어</p></div></section><div class="wrap flat"><div class="nums"><div><b>${num(W.filter(x=>S[x.w]?.b>=6).length)}</b>오래 외운 단어</div><div><b>${done}</b>모두 본 뿌리</div><div><b>${streak()}일</b>이어서 공부</div></div>
   <h2>최근 7일</h2><div class="week">${D.map(d=>{const n=meta.log[d]?.n||0;return`<div>${n||''}<i style="height:${n/mx*70}%"></i>${'목금토일월화수'[d%7]}</div>`}).join('')}</div>
   <h2>하루 새 단어</h2><select id="nw" aria-label="하루 새 단어 수">${[5,10,20,30,50].map(n=>`<option value="${n}" ${n===many()?'selected':''}>${n}개</option>`).join('')}</select>
   <details class="move"><summary>다른 기기로 기록 옮기기</summary><p class="sub">복사한 기록을 다른 기기의 이 자리에 붙여 넣으세요. 원래 기록과 합쳐져요.</p><textarea id="rec" aria-label="기록 코드" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea><div class="two"><button id="copy">복사하기</button><button id="paste">가져오기</button></div><p id="recmsg" role="status"></p></details></div>`;
@@ -144,7 +144,7 @@ function options(x){
 }
 /* 앞부분 고르기: 같은 뿌리의 다른 앞부분을 보기로 쓴다 */
 const front=w=>P.w[w][0].slice(0,P.w[w][1]).map(s=>s[0]).join('');
-function joins(x){const r=rootOf(x.w),a=front(x.w),pool=[...family(r).filter(y=>P.w[y.w][1]>0).map(y=>front(y.w)),...mix(['re','in','ex','con','de','pro','sub','trans'])];return mix([a,...[...new Set(pool)].filter(f=>f!==a&&(!byW.has(f+r)||byW.get(f+r).k!==x.k)).slice(0,3)])}
+function joins(x){const r=rootOf(x.w),a=front(x.w),pool=[...family(r).filter(y=>P.w[y.w][1]>0).map(y=>front(y.w)),...mix(['re','in','ex','con','de','pro','sub','trans'])];return mix([a,...[...new Set(pool)].filter(f=>f!==a&&(!byW.has(f+name(r))||byW.get(f+name(r)).k!==x.k)).slice(0,3)])}
 const top=()=>`<div class="top"><button class="link" data-quit>그만하기</button><span>${ses.i+1} / ${ses.q.length}</span></div>`;
 function step(){
   const s=ses;document.body.classList.add('busy');scrollTo(0,0);if(s.i>=s.q.length)return finish();
@@ -159,7 +159,7 @@ function card(s,c,x){
   $('#no').onclick=()=>go(false);$('#yes').onclick=()=>go(true);
 }
 function quiz(s,c,x){
-  const E=c.m!=='ko',T=c.m==='spell',J=c.m==='join',r=rootOf(x.w),e=x.x[c.e??=Math.random()*x.x.length|0];if(!c.o&&!T)c.o=J?joins(x):options(x).map(y=>y.w);
+  const E=c.m!=='ko',T=c.m==='spell',J=c.m==='join',r=name(rootOf(x.w)||''),e=x.x[c.e??=Math.random()*x.x.length|0];if(!c.o&&!T)c.o=J?joins(x):options(x).map(y=>y.w);
   main.innerHTML=`<div class="study quiz ${J?'join':''}">${top()}<div class="q">${{ko:()=>`<p class="big" lang="en">${esc(x.w)}</p>`,en:()=>`<p class="mean">${esc(x.k)}</p>`,join:()=>`<p class="mean">${esc(x.k)}</p>`,cloze:()=>`<p class="sent" lang="en">${gap(e)}</p><p class="sub">${esc(e[1])}</p>`,spell:()=>`<p class="mean">${esc(x.k)}</p><p class="sub">${esc(x.w[0])}로 시작하는 ${x.w.length}글자</p>`}[c.m]()}</div>
   ${T?'<form id="sp"><input id="ans" class="en" aria-label="철자 쓰기" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="main">확인</button></form>':J?`<div class="cols opts" lang="en">${c.o.map(f=>`<button data-o="${esc(f)}" aria-label="${esc(f+r)}"><i>${esc(f)}</i><u>${esc(r)}</u><i></i></button>`).join('')}</div>`:`<div class="opts">${c.o.map(w=>`<button data-o="${esc(w)}" ${E?'class="en" lang="en"':''}>${esc(E?w:byW.get(w)?.k||'')}</button>`).join('')}</div>`}<div id="fb" role="status"></div></div>`;
   const right=J?front(x.w):x.w;

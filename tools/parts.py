@@ -9,6 +9,14 @@ W=[x for f in json.load(open('data/index.json'))['files'] for x in json.load(ope
 PRE=set('con com co col cor dis dif de pre pro sub suc sup sus suf per inter trans out over mis sur super under un in im ir il re ex e ef ec ad ab abs ac af ag al an ap ar as at non fore post anti ant be en em up down a ob oc op syn sym mono bi tri multi semi uni counter contra self intro intra extra para dia epi hyper hypo ultra micro macro auto ambi circum di se'.split())
 SUF=set('less ful ness er or ist ship hood able ible ic al ly ment tion sion ion ation ive ous ify fy ize ise ty ity ance ence ancy ency ent ant ary ory age ward wards some y ish dom en ee eer ess ism ure ate ical ial ian like wise th ing ed s es'.split())
 NO={'believe'}                                  # 소리가 달라 연상으로 쓰지 않기로 한 단어
+# 철자는 같지만 뿌리가 다른 단어. 묶음에서 뺀다
+OUT=set('''display grandson pancake companion pancreas deadpan rewind incessant viable multiple supple architecture architect preface preside subside
+mitigate accurate curative debase fitful lawsuit suitcase superficial superficially compassion impassive unicorn armchair pursue merciful merciless flatten absent beware
+eligible intelligent pathway footpath elegant delegate relegate legroom illegible sacrilege latitude dilate mankind emanate immanent manifold lightly symposium amiss
+demoralize syntax inherit lipstick matchstick propensity supplant defuse subdue redolent napkin inlet compost lamppost preposterous detonate wanton interval transparent
+bandwidth disband contraband output input profound confound readily readiness'''.split())
+# 따로 한 묶음이 되는 것
+SPLIT={'port_2':'airport passport seaport'.split(),'ped_2':'pediatrician pediatrics pedagogy pedagogical'.split()}
 P=r"[a-z]{1,}(?:\([^()]*\))?"
 def pieces(t):
     m=re.search(rf"({P}(?:\s*\+\s*{P})+)",t)
@@ -42,12 +50,17 @@ w={};G=defaultdict(list)
 for k,a in A.items():
     r=root(a)
     if r is None:continue
-    w[k]=[a,r];G[a[r][0]].append(k)
+    own=next((i for i,l in SPLIT.items() if k in l),None);g='' if k in OUT else own or a[r][0]
+    w[k]=[a,r]+([g] if g!=a[r][0] else [])
+    if g:G[g].append(k)
 m={}
 for x in W:
     k,t=x['w'],x.get('m')
     if not t or k in NO or k in w:continue
     h=next((g for g in re.finditer(r'([a-z]{3,})\(([가-힣][^()]*)\)',t) if g[1]!=k and g[1] in k),None)
+    if not h:
+        q=re.search(r'([가-힣]+)\(([a-z]{3,})\)',t)
+        if q and q[2]!=k and q[2] in k:h=[0,q[2],q[1]]
     if h:i=k.index(h[1]);m[k]=[i,i+len(h[1]),h[2]];continue
     q=re.match(r'''["“]([가-힣 ]{1,8})[!?.~]*["”]''',t)
     if q:m[k]=q[1].strip()
