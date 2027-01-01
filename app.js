@@ -51,7 +51,7 @@ const fit=w=>`style="--n:${Math.max(8,w.length)}"`;
 
 const gear=`<a class="ic" href="#settings" aria-label="설정">${ICON.gear}</a>`;
 const bar=(t,to,right=gear)=>`<header class="bar"><a class="ic" href="${to}" data-back aria-label="뒤로">${ICON.back}</a><h1>${t}</h1>${right||'<span class="ic"></span>'}</header>`;
-const NAV=[['home','홈','home'],['book','단어장','book'],['note','오답노트','note'],['stats','통계','stat']];
+const NAV=[['home','홈','home'],['book','단어장','book'],['roots','어원','root'],['note','오답노트','note'],['stats','통계','stat']];
 
 /* 단어 한 장: 뜻, 예문 풀이, 표현 풀이를 빨간 시트가 덮는다 */
 const wordTop=x=>`<h2 class="big" lang="en" ${fit(x.w)}>${esc(x.w)}</h2><p class="ipa">/${esc(x.i)}/ ${spk(x.w)}</p>`;
@@ -70,7 +70,7 @@ home(){
 },
 book(a){
   if(a)tab.lv=+a; const v=ORD.includes(tab.lv)?tab.lv:tab.lv=fresh()[0]?.lv||level(), L=inLv(v), D=[];for(let i=1;i<=sets();i++)if(setOf(i)[0].lv===v)D.push(i);const s=seen(L);
-  main.innerHTML=`${bar('단어장','#home')}${ways(0)}<div class="chips" role="tablist">${ORD.map(o=>`<button role="tab" aria-selected="${o===v}" data-lv="${o}">${LV[o]}</button>`).join('')}</div>
+  main.innerHTML=`${bar('단어장','#home')}<div class="chips" role="tablist">${ORD.map(o=>`<button role="tab" aria-selected="${o===v}" data-lv="${o}">${LV[o]}</button>`).join('')}</div>
   <div class="card days">${D.map(i=>{const Q=setOf(i),k=seen(Q);return`<a href="#day-${i}"><b>Day ${dayIn(i)}</b><span><small>${Q.length}개</small>${line(k,Q.length,'gr')}</span><em>${pct(k,Q.length)}%</em>${ICON.next}</a>`}).join('')}</div>
   <div class="sum">${CUP}<p>총 ${num(L.length)}개 중<br><b>${num(s)}개 학습 완료 (${pct(s,L.length)}%)</b></p></div>`;
   const c=$('.chips [aria-selected=true]'),p=c.parentElement;p.scrollLeft=c.offsetLeft-p.offsetLeft-(p.clientWidth-c.offsetWidth)/2;
@@ -79,7 +79,7 @@ day(n){
   n=Math.max(1,Math.min(sets(),+n||1));const L=setOf(n);tab.lv=L[0].lv;list('Day '+dayIn(n),'#book',L,n);
 },
 roots(){
-  main.innerHTML=`${bar('단어장','#home')}${ways(1)}<div class="card days kins">${KIN.map(r=>{const k=seen(r.L);return`<a href="#root-${r.id}"><b lang="en">${r.nm}</b><span>${r.k} <small>${r.L.length}개</small></span><em>${pct(k,r.L.length)}%</em>${ICON.next}</a>`}).join('')}</div>`;
+  main.innerHTML=`${bar('어원','#home')}<div class="card days kins">${KIN.map(r=>{const k=seen(r.L);return`<a href="#root-${r.id}"><b lang="en">${r.nm}</b><span>${r.k} <small>${r.L.length}개</small></span><em>${pct(k,r.L.length)}%</em>${ICON.next}</a>`}).join('')}</div>`;
 },
 root(id){const r=root(id);if(!r)return V.roots();list(`<span lang="en">${r.nm}</span> ${r.k}`,'#roots',r.L,id,r)},
 note(a){
@@ -115,9 +115,8 @@ settings(a){
   $('#mode').onchange=e=>store.set('quiz',{...store.get('quiz'),mode:e.target.value});
 },
 help(){
-  main.innerHTML=`${bar('이용 안내','#settings','')}<div class="set help">${[['오늘 공부','홈에서 <b>지금 시작하기</b>를 누르면 아직 안 본 단어가 차례로 나와요. 하루 단어 수는 설정에서 바꿔요.'],['뜻 가리기','처음 익힐 때는 끄고, 외웠는지 볼 때는 켜세요. 한 번 켜면 모든 단어의 뜻이 빨간 시트로 가려져요. 모르면 시트를 눌러 펼쳐 보세요.'],['단어 넘기기','왼쪽으로 밀거나 <b>다음</b>을 누르면 다음 단어, 오른쪽으로 밀거나 <b>이전</b>을 누르면 이전 단어예요. 맨 위 막대를 끌면 먼 단어로 바로 가요. 몰라요, 알아요는 안 눌러도 돼요.'],['복습','<b>몰라요</b>를 누른 단어와 퀴즈에서 틀린 단어만 다음 날 복습에 나와요. 복습에서 <b>알아요</b>를 누를수록 다시 나오는 간격이 길어져요.'],['어원','어원이 같은 단어는 <b>기억하기</b> 옆의 <b>같은 어원</b>에서 함께 볼 수 있어요. 단어장의 <b>어원별</b>에서는 어원 하나씩 골라 공부해요.'],['오답노트','퀴즈에서 틀린 단어가 모여요. 두 번 맞히면 빠져요.'],['기록','기록은 이 기기에만 저장돼요. 기기를 바꿀 때는 설정에서 기록을 내보내세요.']].map(([a,b])=>`<section class="card"><h2>${a}</h2><p>${b}</p></section>`).join('')}</div>`;
+  main.innerHTML=`${bar('이용 안내','#settings','')}<div class="set help">${[['오늘 공부','홈에서 <b>지금 시작하기</b>를 누르면 아직 안 본 단어가 차례로 나와요. 하루 단어 수는 설정에서 바꿔요.'],['뜻 가리기','처음 익힐 때는 끄고, 외웠는지 볼 때는 켜세요. 한 번 켜면 모든 단어의 뜻이 빨간 시트로 가려져요. 모르면 시트를 눌러 펼쳐 보세요.'],['단어 넘기기','왼쪽으로 밀거나 <b>다음</b>을 누르면 다음 단어, 오른쪽으로 밀거나 <b>이전</b>을 누르면 이전 단어예요. 맨 위 막대를 끌면 먼 단어로 바로 가요. 몰라요, 알아요는 안 눌러도 돼요.'],['복습','<b>몰라요</b>를 누른 단어와 퀴즈에서 틀린 단어만 다음 날 복습에 나와요. 복습에서 <b>알아요</b>를 누를수록 다시 나오는 간격이 길어져요.'],['어원','어원이 같은 단어는 <b>기억하기</b> 옆의 <b>같은 어원</b>에서 함께 볼 수 있어요. <b>어원</b> 탭에서는 어원 하나씩 골라 공부해요.'],['오답노트','퀴즈에서 틀린 단어가 모여요. 두 번 맞히면 빠져요.'],['기록','기록은 이 기기에만 저장돼요. 기기를 바꿀 때는 설정에서 기록을 내보내세요.']].map(([a,b])=>`<section class="card"><h2>${a}</h2><p>${b}</p></section>`).join('')}</div>`;
 }};
-const ways=a=>`<div class="pad"><nav class="seg" aria-label="단어장 보는 방법"><a href="#book" ${a?'':'aria-current="page"'}>Day별</a><a href="#roots" ${a?'aria-current="page"':''}>어원별</a></nav></div>`;
 /* 단어 목록: Day 하나 또는 어원 하나 */
 function list(t,to,L,n,r){
   const k=seen(L),lv=fresh()[0]?.lv||level(),h=r?L.findIndex(x=>hard(x,lv)):-1;
@@ -306,8 +305,8 @@ function resume(){step()}
 function route(){
   const [,v='home',a]=location.hash.match(/^#([a-z]+)(?:-(.+))?$/)||[],k={days:'book',set:'day',search:'note',wrong:'note'}[v]||(V[v]?v:'home');
   if(v==='search')tab.note='find';else if(v==='wrong')tab.note='bad';
-  const at=k==='roots'?'book':k,top=NAV.some(n=>n[0]===at);document.body.className=(top?'tabbed ':'')+'v-'+k;
-  $('#nav').innerHTML=NAV.map(([h,l,i])=>`<a href="#${h}" ${h===at?'aria-current="page"':''}>${ICON[i]}<span>${l}</span></a>`).join('');
+  const top=NAV.some(n=>n[0]===k);document.body.className=(top?'tabbed ':'')+'v-'+k;
+  $('#nav').innerHTML=NAV.map(([h,l,i])=>`<a href="#${h}" ${h===k?'aria-current="page"':''}>${ICON[i]}<span>${l}</span></a>`).join('');
   $('dialog')?.close();hush();V[k](a&&decodeURIComponent(a));scrollTo(0,0);
 }
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&!e.defaultPrevented&&a.hash===(location.hash||'#home')){e.preventDefault();if(ses)leave();route()}});
