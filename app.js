@@ -3,7 +3,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const LV=['','중학 기본','중학 심화','고등 기본','수능 필수','수능 고난도','토익·공무원','토플·텝스·편입','GRE·최상급','초등 기초'];
 const ORD=[9,1,2,3,4,5,6,7,8]; /* 초등 기초가 맨 앞 */
-const PER=50, GAP=[0,1,2,4,7,15,30,60,120], VER='2.6.0', FAR=1e6;
+const PER=50, GAP=[0,1,2,4,7,15,30,60,120], VER='2.6.1', FAR=1e6;
 const MODES={mix:'섞어서',ko:'뜻 고르기',en:'단어 고르기',cloze:'빈칸 채우기',spell:'철자 쓰기',listen:'듣고 고르기'};
 let W=[], byW=new Map(), S={}, meta={goal:50,log:{}}, ses=null, moved=false, tab={lv:0,note:'bad',stat:'day',q:''}, hide=false, from='#home', KIN=[], kin=new Map();
 
@@ -26,7 +26,7 @@ const due=()=>W.filter(x=>S[x.w]&&S[x.w].d<=dayNo()), wrongs=()=>W.filter(x=>S[x
 /* 어원 묶음 KIN=[{id,nm,k,f,L}], kin=단어→묶음들. n은 Day 번호나 어원 id */
 const root=id=>KIN.find(r=>r.id===id), pick=n=>root(n)?.L||setOf(+n);
 /* 어원 그림. 아직 그림이 없는 어원은 목록에서 첫 글자로 보인다 */
-const PIC=new Set('vis mot act port form vers sist spect duc'.split(' ')), pic=(r,c='')=>PIC.has(r.id)?`<img class="pic ${c}" src="icons/r-${r.id}.png" alt="" width="46" height="46">`:'';
+const PIC=new Set('vis mot act port form vers sist spect duc graph fact ven press log sign fin struct uni loc'.split(' ')), pic=(r,c='')=>PIC.has(r.id)?`<img class="pic ${c}" src="icons/r-${r.id}.png" alt="" width="46" height="46">`:'';
 const lit=(w,r)=>{const f=r.f.find(f=>w.includes(f)),i=w.indexOf(f);return f?esc(w.slice(0,i))+'<u>'+f+'</u>'+esc(w.slice(i+f.length)):esc(w)};
 const hard=(x,lv)=>ORD.indexOf(x.lv)>ORD.indexOf(lv);
 const sets=()=>Math.ceil(W.length/PER), setOf=n=>W.slice((n-1)*PER,n*PER), inLv=v=>W.filter(x=>x.lv===v);
