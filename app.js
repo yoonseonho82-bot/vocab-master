@@ -3,7 +3,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const LV=['','중학 기본','중학 심화','고등 기본','수능 필수','수능 고난도','토익·공무원','토플·텝스·편입','GRE·최상급','초등 기초'];
 const ORD=[9,1,2,3,4,5,6,7,8]; /* 초등 기초가 맨 앞 */
-const PER=50, GAP=[0,1,2,4,7,15,30,60,120], VER='2.5.2', FAR=1e6;
+const PER=50, GAP=[0,1,2,4,7,15,30,60,120], VER='2.6.0', FAR=1e6;
 const MODES={mix:'섞어서',ko:'뜻 고르기',en:'단어 고르기',cloze:'빈칸 채우기',spell:'철자 쓰기',listen:'듣고 고르기'};
 let W=[], byW=new Map(), S={}, meta={goal:50,log:{}}, ses=null, moved=false, tab={lv:0,note:'bad',stat:'day',q:''}, hide=false, from='#home', KIN=[], kin=new Map();
 
@@ -25,6 +25,8 @@ function grade(w,ok,test){
 const due=()=>W.filter(x=>S[x.w]&&S[x.w].d<=dayNo()), wrongs=()=>W.filter(x=>S[x.w]?.m>0).sort((a,b)=>S[b.w].t-S[a.w].t), seen=L=>L.filter(x=>S[x.w]).length;
 /* 어원 묶음 KIN=[{id,nm,k,f,L}], kin=단어→묶음들. n은 Day 번호나 어원 id */
 const root=id=>KIN.find(r=>r.id===id), pick=n=>root(n)?.L||setOf(+n);
+/* 어원 그림. 아직 그림이 없는 어원은 목록에서 첫 글자로 보인다 */
+const PIC=new Set('vis mot act port form vers sist spect duc'.split(' ')), pic=(r,c='')=>PIC.has(r.id)?`<img class="pic ${c}" src="icons/r-${r.id}.png" alt="" width="46" height="46">`:'';
 const lit=(w,r)=>{const f=r.f.find(f=>w.includes(f)),i=w.indexOf(f);return f?esc(w.slice(0,i))+'<u>'+f+'</u>'+esc(w.slice(i+f.length)):esc(w)};
 const hard=(x,lv)=>ORD.indexOf(x.lv)>ORD.indexOf(lv);
 const sets=()=>Math.ceil(W.length/PER), setOf=n=>W.slice((n-1)*PER,n*PER), inLv=v=>W.filter(x=>x.lv===v);
@@ -79,9 +81,9 @@ day(n){
   n=Math.max(1,Math.min(sets(),+n||1));const L=setOf(n);tab.lv=L[0].lv;list('Day '+dayIn(n),'#book',L,n);
 },
 roots(){
-  main.innerHTML=`${bar('어원','#home')}<div class="card days kins">${KIN.map(r=>{const k=seen(r.L);return`<a href="#root-${r.id}"><b lang="en">${r.nm}</b><span>${r.k} <small>${r.L.length}개</small></span><em>${pct(k,r.L.length)}%</em>${ICON.next}</a>`}).join('')}</div>`;
+  main.innerHTML=`${bar('어원','#home')}<div class="card days kins">${KIN.map(r=>{const k=seen(r.L);return`<a href="#root-${r.id}">${pic(r)||`<i class="pic" aria-hidden="true">${r.id[0]}</i>`}<b lang="en">${r.nm}</b><span>${r.k} <small>${r.L.length}개</small></span><em>${pct(k,r.L.length)}%</em>${ICON.next}</a>`}).join('')}</div>`;
 },
-root(id){const r=root(id);if(!r)return V.roots();list(`<span lang="en">${r.nm}</span> ${r.k}`,'#roots',r.L,id,r)},
+root(id){const r=root(id);if(!r)return V.roots();list(`${pic(r,'sm')}<span lang="en">${r.nm}</span> ${r.k}`,'#roots',r.L,id,r)},
 note(a){
   if(a)tab.note=a; const bad=tab.note==='bad', L=wrongs();
   main.innerHTML=`${bar('오답노트','#home')}<div class="pad"><div class="seg" role="tablist"><button role="tab" aria-selected="${bad}" data-note="bad">오답노트</button><button role="tab" aria-selected="${!bad}" data-note="find">단어 검색</button></div></div>
@@ -151,7 +153,7 @@ function moreBox(x){
 /* 같은 어원: 이 단어 수준까지 먼저 보이고 더 어려운 것은 접어 둔다 */
 function kinBox(x){
   const li=(L,r)=>L.map(y=>`<li ${y===x?'aria-current="true"':''}><b lang="en">${lit(y.w,r)}</b><span>${esc(y.k)}</span>${spk(y.w)}</li>`).join('');
-  const d=pop(`${kin.get(x.w).map(r=>{const A=r.L.filter(y=>!hard(y,x.lv)),B=r.L.filter(y=>hard(y,x.lv));return`<section class="kin"><h2><span lang="en">${r.nm}</span> ${r.k}</h2><ul>${li(A,r)}</ul>${B.length?`<details ${A.length<4?'open':''}><summary>더 어려운 단어 ${B.length}개</summary><ul>${li(B,r)}</ul></details>`:''}</section>`}).join('')}<button class="btn" data-shut>닫기</button>`);
+  const d=pop(`${kin.get(x.w).map(r=>{const A=r.L.filter(y=>!hard(y,x.lv)),B=r.L.filter(y=>hard(y,x.lv));return`<section class="kin"><h2>${pic(r)}<span lang="en">${r.nm}</span> ${r.k}</h2><ul>${li(A,r)}</ul>${B.length?`<details ${A.length<4?'open':''}><summary>더 어려운 단어 ${B.length}개</summary><ul>${li(B,r)}</ul></details>`:''}</section>`}).join('')}<button class="btn" data-shut>닫기</button>`);
   d.classList.add('tall');d.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)say(b.dataset.say)});d.addEventListener('close',hush);
 }
 function pickLevel(){
@@ -259,9 +261,9 @@ function quiz(s,c,x){
   <footer class="foot"><button class="btn pri" id="next" ${T?'':'disabled'}>${T?'확인':`${s.i+1<s.q.length?'다음 문제':'결과 보기'} ${ICON.play}`}</button></footer>`;
   const N=$('#next'), done=(a,now)=>{
     const ok=a===x.w;if(now){c.a=a;grade(x.w,ok,1);ok?s.ok++:s.bad.push(x.w);keep()}
-    $$('[data-o]').forEach(b=>{b.disabled=true;if(b.dataset.o===x.w)b.className='yes';else if(b.dataset.o===a)b.className='no'});
+    $$('[data-o]').forEach(b=>{b.disabled=true;if(b.dataset.o===x.w){b.className='yes';$('i',b).innerHTML=ICON.ok}else if(b.dataset.o===a){b.className='no';$('i',b).innerHTML=ICON.x}});
     if(T){const f=$('#ans');f.value=a;f.readOnly=true;f.className=ok?'yes':'no';N.innerHTML=`${s.i+1<s.q.length?'다음 문제':'결과 보기'} ${ICON.play}`}
-    $('#fb').innerHTML=`<p class="${ok?'good':'bad'}">${ok?'정답이에요':'아쉬워요'}</p>${ok&&c.m==='ko'?'':`<p><b lang="en">${esc(x.w)}</b> ${esc(x.k)}</p>`}`;
+    $('#fb').innerHTML=`<p class="${ok?'good':'bad'}">${ok?ICON.ok:ICON.x}${ok?'정답이에요':'아쉬워요'}</p>${ok&&c.m==='ko'?'':`<p><b lang="en">${esc(x.w)}</b> ${esc(x.k)}</p>`}`;
     N.disabled=false;N.onclick=()=>{s.i++;step()};N.focus({preventScroll:true});$('#fb').scrollIntoView({block:'nearest'});
   };
   $$('[data-o]').forEach(b=>b.onclick=()=>done(b.dataset.o,true));
